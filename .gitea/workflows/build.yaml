@@ -1,29 +1,57 @@
 name: Java Build
 
-on: [push]
+on: [push, pull_request]
 
 jobs:
   Build-Artifacts:
     runs-on: linux-amd64
+    env:
+      MAVEN_OPTS: -Dmaven.repo.local=${{ github.workspace }}/.m2-review
     steps:
     - name: Set up JDK
       uses: actions/setup-java@v4
       with:
-        distribution: 'adopt'
-        java-version: '11'
-    - name: Clone Repository
+        distribution: temurin
+        java-version: '17'
+        server-id: gitea
+        server-username: GITHUB_ACTOR
+        server-password: DEPLOY_TOKEN
+        overwrite-settings: false
+    - name: Check out the triggering commit
+      env:
+        BUILD_SHA: ${{ github.sha }}
       run: |
-        repo="ssh://git@git.mclarkdev.com:2222/${{ gitea.repository }}"
-        echo "Cloning $repo" && git clone --recurse-submodules $repo .
-    - name: Build artifacts with Maven
-      run: mvn clean install -Dgpg.passphrase="${{ secrets.GPG_PASS }}"
-    - name: Publish artifacts
-      run: mvn deploy
+        set -eu
+        git init -q .
+        git fetch --depth=1 --no-tags "ssh://git@git.mclarkdev.com:2222/${{ gitea.repository }}.git" "$BUILD_SHA"
+        git checkout -q --detach "$BUILD_SHA"
+    - name: Install pinned LibAPIs dependencies
+      run: |
+        set -eu
+        while read -r repo revision; do
+          dir=".deps/$repo"
+          git init -q "$dir"
+          git -C "$dir" fetch --depth=1 --no-tags "ssh://git@git.mclarkdev.com:2222/LibAPIs/$repo.git" "$revision"
+          git -C "$dir" checkout -q --detach "$revision"
+          mvn -B -ntp -nsu -f "$dir/pom.xml" clean install </dev/null
+        done <<'PINS'
+        LibExtras 5587180144f4212fcd6ff47907b352ae7a1e30dc
+        LibObjectPooler 7ef4febaa5ae54af5784d99be77a3cdffb533b7f
+        PINS
+    - name: Verify without publishing
+      if: github.event_name != 'push' || (github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/heads/release/'))
+      run: mvn -B -ntp -nsu clean verify
+    - name: Build and publish artifacts
+      if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/heads/release/'))
+      run: mvn -B -ntp -nsu clean deploy -Dsign=true -Dgpg.passphrase="$GPG_PASS"
+      env:
+        GPG_PASS: ${{ secrets.GPG_PASS }}
+        DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
     - name: Archive job artifacts
       uses: actions/upload-artifact@v3
       with:
-        name: artifacts
+        name: LibLightify-${{ github.run_id }}
+        if-no-files-found: error
         path: |
-          target/*pom
-          target/*jar
-          target/*asc
+          target/*.jar
+          target/*.asc
