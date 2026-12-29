@@ -19,10 +19,10 @@ public class LibLightifyClient {
 	private final Socket socket;
 
 	/**
-	 * Create a new Client connection to a given gateway.
-	 * 
-	 * @param gatewayIP
-	 * @throws IOException
+	 * Opens a TCP connection to the gateway on port 4000.
+	 *
+	 * @param gatewayIP gateway host name or IP address
+	 * @throws IOException if the host cannot be resolved or the connection fails
 	 */
 	public LibLightifyClient(String gatewayIP) throws IOException {
 
@@ -30,11 +30,11 @@ public class LibLightifyClient {
 	}
 
 	/**
-	 * Create a new Client connection to a given gateway on a custom port.
-	 * 
-	 * @param gatewayIP
-	 * @param gatewayPort
-	 * @throws IOException
+	 * Opens a TCP connection to the gateway.
+	 *
+	 * @param gatewayIP gateway host name or IP address
+	 * @param gatewayPort TCP port on the gateway
+	 * @throws IOException if the host cannot be resolved or the connection fails
 	 */
 	public LibLightifyClient(String gatewayIP, int gatewayPort) throws IOException {
 
@@ -46,9 +46,9 @@ public class LibLightifyClient {
 	}
 
 	/**
-	 * Get the IP of the gateway.
-	 * 
-	 * @return
+	 * Returns the configured gateway host name or IP address supplied to the constructor.
+	 *
+	 * @return host name or IP address supplied to the constructor
 	 */
 	public String getGatewayIP() {
 
@@ -56,9 +56,9 @@ public class LibLightifyClient {
 	}
 
 	/**
-	 * Get the port of the gateway server.
-	 * 
-	 * @return
+	 * Returns the configured gateway TCP port.
+	 *
+	 * @return TCP port
 	 */
 	public int getGatewayPort() {
 
@@ -66,9 +66,9 @@ public class LibLightifyClient {
 	}
 
 	/**
-	 * Get the gateway connection address.
-	 * 
-	 * @return
+	 * Returns the configured gateway address in {@code host:port} form.
+	 *
+	 * @return address in {@code host:port} form
 	 */
 	public String getGatewayAddress() {
 
@@ -129,9 +129,13 @@ public class LibLightifyClient {
 	}
 
 	/**
-	 * Send a binary command to the gateway.
-	 * 
-	 * @param command the command data
+	 * Writes a command and polls for incoming data for up to 30 seconds.
+	 * Performs one read without checking framing or interpreting a status code.
+	 *
+	 * @param command complete command bytes to send
+	 * @return response buffer sized to the bytes reported available before the read
+	 * @throws SocketTimeoutException if no data becomes available before the timeout
+	 * @throws Exception if socket I/O fails or the polling thread is interrupted
 	 */
 	public byte[] sendCommand(byte[] command) throws Exception {
 
@@ -232,12 +236,14 @@ public class LibLightifyClient {
 	}
 
 	/**
-	 * Set the power state of a given device.
-	 * 
-	 * @param device
-	 * @param poweredOn
-	 * @return
-	 * @throws Exception
+	 * Requests a power change. The client does not interpret the reply
+	 * or verify the resulting device state.
+	 *
+	 * @param device target device from the gateway list
+	 * @param poweredOn {@code true} for on, {@code false} for off
+	 * @return {@code true} when {@link #sendCommand(byte[])} returns normally
+	 * @throws IllegalArgumentException if the device lacks this capability
+	 * @throws Exception if the command times out, I/O fails or the wait is interrupted
 	 */
 	public boolean setDevicePowerState(LibLightifyDevice device, boolean poweredOn) throws Exception {
 
@@ -273,13 +279,14 @@ public class LibLightifyClient {
 	}
 
 	/**
-	 * Set the brightness of a given device.
-	 * 
-	 * Brightness range: 0 - 255;
-	 * 
-	 * @param device
-	 * @param brightness
-	 * @return
+	 * Requests a brightness change. The client does not interpret the reply
+	 * or verify the resulting device state.
+	 *
+	 * @param device target device from the gateway list
+	 * @param brightness level from 0 to 255 inclusive
+	 * @return {@code true} when {@link #sendCommand(byte[])} returns normally
+	 * @throws IllegalArgumentException if the device lacks this capability or the level is outside 0 to 255
+	 * @throws Exception if the command times out, I/O fails or the wait is interrupted
 	 */
 	public boolean setDeviceBrightness(LibLightifyDevice device, int brightness) throws Exception {
 
@@ -322,13 +329,14 @@ public class LibLightifyClient {
 	}
 
 	/**
-	 * Set the color temperature of a given device.
-	 * 
-	 * Temperature range: 2200K - 6500K
-	 * 
-	 * @param device
-	 * @param temp
-	 * @return
+	 * Requests a color temperature change. The client does not interpret the reply
+	 * or verify the resulting device state.
+	 *
+	 * @param device target device from the gateway list
+	 * @param temp temperature in kelvin from 1500 to 6500 inclusive
+	 * @return {@code true} when {@link #sendCommand(byte[])} returns normally
+	 * @throws IllegalArgumentException if the device lacks this capability or the temperature is out of range
+	 * @throws Exception if the command times out, I/O fails or the wait is interrupted
 	 */
 	public boolean setDeviceTemperature(LibLightifyDevice device, int temp) throws Exception {
 
@@ -371,16 +379,16 @@ public class LibLightifyClient {
 	}
 
 	/**
-	 * Set a custom color of a given device.
-	 * 
-	 * Color range: 0 - 255
-	 * 
-	 * @param device
-	 * @param r
-	 * @param g
-	 * @param b
-	 * @return
-	 * @throws Exception
+	 * Requests an RGB color change. The client does not interpret the reply
+	 * or verify the resulting device state.
+	 *
+	 * @param device target device from the gateway list
+	 * @param r red component (low eight bits)
+	 * @param g green component (low eight bits)
+	 * @param b blue component (low eight bits)
+	 * @return {@code true} when {@link #sendCommand(byte[])} returns normally
+	 * @throws IllegalArgumentException if the device lacks this capability
+	 * @throws Exception if the command times out, I/O fails or the wait is interrupted
 	 */
 	public boolean setDeviceColor(LibLightifyDevice device, int r, int g, int b) throws Exception {
 
