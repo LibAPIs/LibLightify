@@ -7,14 +7,19 @@ import java.util.ArrayList;
  */
 public enum LibLightifyCapability {
 
+	/** On/off switching. */
 	POWER(),
 
+	/** Brightness adjustment. */
 	BRIGHTNESS(),
 
+	/** White light color temperature adjustment. */
 	TEMPERATURE(),
 
+	/** RGB color selection. */
 	COLOR(),
 
+	/** Hardware marker for device codes {@code 0x00} and {@code 0x40}. */
 	HARDWARE();
 
 	/**

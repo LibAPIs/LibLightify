@@ -32,6 +32,12 @@ public class LibLightifyDevice {
 
 	private final String name;
 
+	/**
+	 * Decodes a snapshot from a gateway device list. Later commands do not update this snapshot.
+	 *
+	 * @param bin one 50-byte device record, starting at its first byte
+	 * @throws IndexOutOfBoundsException if fewer than 42 bytes are available
+	 */
 	public LibLightifyDevice(byte[] bin) {
 
 		byte[] mac = new byte[8];
